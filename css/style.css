@@ -28,11 +28,35 @@ body {
 #game-container {
   position: relative;
   width: min(960px, 96vw);
+  max-height: 92vh;
   aspect-ratio: 16 / 9;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
   background: #060911;
+}
+
+@media (max-width: 640px) {
+  #game-container {
+    width: 100vw;
+    height: 100vh;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+
+  #hud {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .hud-sub {
+    display: none;
+  }
+
+  .panel {
+    padding: 20px 18px;
+  }
 }
 
 #game-canvas {

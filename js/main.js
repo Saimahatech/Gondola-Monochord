@@ -60,6 +60,25 @@ window.addEventListener("keyup", (e) => {
   }
 });
 
-canvas.addEventListener("pointerdown", () => {
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+  };
+}
+
+canvas.addEventListener("pointermove", (e) => {
+  const pos = getCanvasCoords(e);
+  game.setPointer(pos.x, pos.y, true);
+});
+
+canvas.addEventListener("pointerleave", () => {
+  game.setPointer(0, 0, false);
+});
+
+canvas.addEventListener("pointerdown", (e) => {
+  const pos = getCanvasCoords(e);
+  game.setPointer(pos.x, pos.y, true);
   game.pluck();
 });

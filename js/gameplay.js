@@ -17,6 +17,7 @@ export class GameEngine {
     this.rafId = null;
     this.lastTime = 0;
     this.input = { left: false, right: false };
+    this.pointer = { x: 0, y: 0, active: false };
 
     this.stars = Array.from({ length: 55 }, () => ({
       x: Math.random() * this.width,
@@ -79,6 +80,12 @@ export class GameEngine {
 
   setInput(dir, active) {
     this.input[dir] = active;
+  }
+
+  setPointer(x, y, active) {
+    this.pointer.x = x;
+    this.pointer.y = y;
+    this.pointer.active = active;
   }
 
   getCablePoint(t) {
@@ -297,26 +304,48 @@ export class GameEngine {
     ctx.fillStyle = "rgba(6, 10, 20, 0.65)";
     ctx.fillRect(0, this.height * 0.78, this.width, this.height * 0.22);
 
-    // Anchor towers
+    // Anchor towers & pulleys
     ctx.fillStyle = "#111827";
-    ctx.fillRect(this.leftAnchorX - 14, this.anchorY - 12, 28, this.height - this.anchorY + 12);
-    ctx.fillRect(this.rightAnchorX - 14, this.anchorY - 12, 28, this.height - this.anchorY + 12);
+    ctx.fillRect(this.leftAnchorX - 14, this.anchorY - 16, 28, this.height - this.anchorY + 16);
+    ctx.fillRect(this.rightAnchorX - 14, this.anchorY - 16, 28, this.height - this.anchorY + 16);
+
+    [this.leftAnchorX, this.rightAnchorX].forEach((ax) => {
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = lvl.accentColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ax, this.anchorY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Upper guide track rail
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(this.leftAnchorX, this.anchorY - 14);
+    ctx.lineTo(this.rightAnchorX, this.anchorY - 14);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Anchor Dock indicator on right tower
     const allResonated = this.nodes.every((n) => n.resonated);
     ctx.save();
     ctx.fillStyle = allResonated ? "#4ade80" : "rgba(255,255,255,0.2)";
     ctx.beginPath();
-    ctx.arc(this.rightAnchorX, this.anchorY - 22, 8, 0, Math.PI * 2);
+    ctx.arc(this.rightAnchorX, this.anchorY - 26, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Monochord Cable
+    // Monochord Cable with Tension Visual Indicator
+    const tension = Math.min(1, (Math.abs(this.cableWave) + Math.abs(this.gondola.tilt) * 45) / 70);
+    const cableColor = tension > 0.65 ? "#f87171" : tension > 0.35 ? "#fbbf24" : lvl.stringColor;
     ctx.save();
-    ctx.strokeStyle = lvl.stringColor;
-    ctx.lineWidth = 3;
-    ctx.shadowColor = lvl.stringColor;
-    ctx.shadowBlur = 10;
+    ctx.strokeStyle = cableColor;
+    ctx.lineWidth = 2.5 + tension * 2;
+    ctx.shadowColor = cableColor;
+    ctx.shadowBlur = 8 + tension * 12;
     ctx.beginPath();
     for (let i = 0; i <= 40; i++) {
       const pt = this.getCablePoint(i / 40);
@@ -341,22 +370,52 @@ export class GameEngine {
       ctx.restore();
     }
 
-    // Gondola suspended from cable
+    // Gondola trolley & suspension cable
     const gPos = this.getCablePoint(this.gondola.t);
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.roundRect(gPos.x - 10, gPos.y - 5, 20, 8, 3);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(gPos.x, gPos.y);
+    ctx.moveTo(gPos.x, gPos.y + 3);
     ctx.lineTo(gPos.x, gPos.y + 34);
     ctx.stroke();
+
+    // On-canvas Balance Arc Indicator
+    const balanced = this.isBalanced();
+    ctx.save();
+    ctx.strokeStyle = balanced ? "rgba(74, 222, 128, 0.55)" : "rgba(248, 113, 113, 0.75)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(gPos.x, gPos.y + 38, 36, Math.PI * 0.75, Math.PI * 0.25, true);
+    ctx.stroke();
+    ctx.restore();
 
     drawGondola(
       ctx,
       gPos.x,
       gPos.y + 38,
       this.gondola.tilt * 0.65,
-      this.isBalanced() ? lvl.accentColor : "#f87171"
+      balanced ? lvl.accentColor : "#f87171"
     );
+
+    // Interactive Pointer Reticle
+    if (this.pointer.active) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(244, 201, 93, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(this.pointer.x, this.pointer.y, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(244, 201, 93, 0.9)";
+      ctx.beginPath();
+      ctx.arc(this.pointer.x, this.pointer.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Particles
     for (const p of this.particles) {
