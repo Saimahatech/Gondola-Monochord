@@ -8,6 +8,7 @@ export class UIManager {
     this.hudLevel = document.getElementById("hud-level");
     this.hudLevelName = document.getElementById("hud-level-name");
     this.hudScore = document.getElementById("hud-score");
+    this.hudBalancePct = document.getElementById("hud-balance-pct");
     this.hudNodes = document.getElementById("hud-nodes");
     this.hudNeedle = document.getElementById("hud-balance-needle");
 
@@ -145,9 +146,10 @@ export class UIManager {
     this.btnNextLevel.classList.toggle("hidden", !won);
   }
 
-  updateHud({ score, tilt, resonated, totalNodes }) {
+  updateHud({ score, tilt, balancePct, resonated, totalNodes, targetProgress }) {
     this.hudScore.textContent = score;
-    this.hudNodes.textContent = `Nodes: ${resonated} / ${totalNodes}`;
+    this.hudBalancePct.textContent = `BALANCE: ${balancePct}%`;
+    this.hudNodes.textContent = `Nodes: ${resonated}/${totalNodes} • ${targetProgress}%`;
     const pct = Math.max(4, Math.min(96, 50 + tilt * 46));
     this.hudNeedle.style.left = `${pct}%`;
   }

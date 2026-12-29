@@ -225,13 +225,24 @@ export class GameEngine {
     }
   }
 
+  getStabilityPercent() {
+    const tiltPenalty = Math.abs(this.gondola.tilt) * 75;
+    const velPenalty = Math.abs(this.gondola.tiltVel) * 15;
+    const wavePenalty = Math.abs(this.cableWave) * 0.25;
+    return Math.max(0, Math.min(100, Math.round(100 - tiltPenalty - velPenalty - wavePenalty)));
+  }
+
   getHudState() {
     const resonated = this.nodes.filter((n) => n.resonated).length;
+    const totalNodes = this.nodes.length || 1;
+    const targetProgress = Math.round(((resonated / totalNodes) * 0.75 + (this.gondola.t / 0.91) * 0.25) * 100);
     return {
       score: Math.floor(this.score),
       tilt: this.gondola.tilt,
+      balancePct: this.getStabilityPercent(),
       resonated,
       totalNodes: this.nodes.length,
+      targetProgress: Math.min(100, Math.max(0, targetProgress)),
     };
   }
 
