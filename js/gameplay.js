@@ -16,8 +16,8 @@ export class GameEngine {
     this.level = null;
     this.rafId = null;
     this.lastTime = 0;
-    this.input = { left: false, right: false };
-    this.pointer = { x: 0, y: 0, active: false, down: false, targetT: null };
+    this.input = { left: false, right: false, up: false, down: false };
+    this.pointer = { x: 0, y: 0, active: false, down: false, targetT: null, dragTarget: null };
 
     this.stars = Array.from({ length: 55 }, () => ({
       x: Math.random() * this.width,
@@ -88,11 +88,41 @@ export class GameEngine {
     this.pointer.x = x;
     this.pointer.y = y;
     this.pointer.active = active;
+
+    if (active && down && !this.pointer.down) {
+      // Check if grabbing an anchor adjustment point
+      if (Math.hypot(x - this.leftAnchorX, y - this.anchorY) < 22 || Math.hypot(x - this.rightAnchorX, y - this.anchorY) < 22) {
+        this.pointer.dragTarget = { type: "anchor" };
+      } else {
+        // Check if grabbing an unresonated node
+        for (const node of this.nodes) {
+          if (!node.resonated) {
+            const pt = this.getCablePoint(node.xRatio);
+            if (Math.hypot(x - pt.x, y - pt.y) < 22) {
+              this.pointer.dragTarget = { type: "node", node };
+              break;
+            }
+          }
+        }
+      }
+    }
+
     this.pointer.down = down;
+
     if (active && down) {
-      const span = this.rightAnchorX - this.leftAnchorX;
-      this.pointer.targetT = Math.max(0.04, Math.min(0.96, (x - this.leftAnchorX) / span));
+      if (this.pointer.dragTarget?.type === "anchor") {
+        this.anchorY = Math.max(this.height * 0.25, Math.min(this.height * 0.58, y));
+        this.pointer.targetT = null;
+      } else if (this.pointer.dragTarget?.type === "node") {
+        const span = this.rightAnchorX - this.leftAnchorX;
+        this.pointer.dragTarget.node.xRatio = Math.max(0.14, Math.min(0.86, (x - this.leftAnchorX) / span));
+        this.pointer.targetT = null;
+      } else {
+        const span = this.rightAnchorX - this.leftAnchorX;
+        this.pointer.targetT = Math.max(0.04, Math.min(0.96, (x - this.leftAnchorX) / span));
+      }
     } else if (!down) {
+      this.pointer.dragTarget = null;
       this.pointer.targetT = null;
     }
   }
@@ -225,6 +255,12 @@ export class GameEngine {
     // Cable spring physics
     this.cableWaveVel += (-110 * this.cableWave - 6 * this.cableWaveVel) * dt;
     this.cableWave += this.cableWaveVel * dt;
+
+    // Keyboard anchor tension/height adjustment
+    const adjustDir = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
+    if (adjustDir !== 0) {
+      this.anchorY = Math.max(this.height * 0.25, Math.min(this.height * 0.58, this.anchorY + adjustDir * 120 * dt));
+    }
 
     // Horizontal movement along cable (keyboard + smooth mouse/touch positioning)
     const moveDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);

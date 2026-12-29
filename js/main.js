@@ -38,6 +38,12 @@ window.addEventListener("keydown", (e) => {
     game.setInput("left", true);
   } else if (e.code === "ArrowRight" || e.code === "KeyD") {
     game.setInput("right", true);
+  } else if (e.code === "ArrowUp" || e.code === "KeyW") {
+    e.preventDefault();
+    game.setInput("up", true);
+  } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+    e.preventDefault();
+    game.setInput("down", true);
   } else if (e.code === "Space") {
     e.preventDefault();
     game.pluck();
@@ -57,6 +63,10 @@ window.addEventListener("keyup", (e) => {
     game.setInput("left", false);
   } else if (e.code === "ArrowRight" || e.code === "KeyD") {
     game.setInput("right", false);
+  } else if (e.code === "ArrowUp" || e.code === "KeyW") {
+    game.setInput("up", false);
+  } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+    game.setInput("down", false);
   }
 });
 
