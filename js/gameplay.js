@@ -246,7 +246,9 @@ export class GameEngine {
   getHudState() {
     const resonated = this.nodes.filter((n) => n.resonated).length;
     const totalNodes = this.nodes.length || 1;
-    const targetProgress = Math.round(((resonated / totalNodes) * 0.75 + (this.gondola.t / 0.91) * 0.25) * 100);
+    const nodeProgress = (resonated / totalNodes) * 80;
+    const dockProgress = resonated === totalNodes ? Math.min(1, Math.max(0, (this.gondola.t - 0.08) / (0.91 - 0.08))) * 20 : 0;
+    const targetProgress = Math.round(nodeProgress + dockProgress);
     return {
       score: Math.floor(this.score),
       tilt: this.gondola.tilt,
