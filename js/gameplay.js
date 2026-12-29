@@ -54,6 +54,9 @@ export class GameEngine {
     this.level = level;
     this.timedMode = timedMode;
     this.timeLeft = timedMode ? Math.max(18, 20 + level.nodes.length * 5) : null;
+    this.skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.height);
+    this.skyGradient.addColorStop(0, level.skyTop);
+    this.skyGradient.addColorStop(1, level.skyBottom);
     this.resetEntities();
     this.nodes = level.nodes.map((n) => ({
       ...n,
@@ -427,11 +430,8 @@ export class GameEngine {
     const ctx = this.ctx;
     const lvl = this.level;
 
-    // Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, this.height);
-    sky.addColorStop(0, lvl.skyTop);
-    sky.addColorStop(1, lvl.skyBottom);
-    ctx.fillStyle = sky;
+    // Sky (cached gradient)
+    ctx.fillStyle = this.skyGradient || lvl.skyTop;
     ctx.fillRect(0, 0, this.width, this.height);
 
     // Stars
