@@ -1,5 +1,13 @@
 const STORAGE_KEY = "gondola_monochord_progress_v1";
 
+const ACHIEVEMENTS = [
+  { id: "first_harmony", icon: "🎵", title: "First Harmony", desc: "Complete your first phase." },
+  { id: "steady_hand", icon: "⚖️", title: "Steady Hand", desc: "Finish a phase with 90%+ average stability." },
+  { id: "perfect_pitch", icon: "🎯", title: "Perfect Pitch", desc: "Pluck every node in a phase with high accuracy." },
+  { id: "canal_master", icon: "🏅", title: "Canal Master", desc: "Complete all 6 phases of Level 1." },
+  { id: "grand_virtuoso", icon: "👑", title: "Grand Virtuoso", desc: "Complete all 30 phases." },
+];
+
 export class UIManager {
   constructor(phases, levelGroups, handlers) {
     this.phases = phases;
@@ -10,6 +18,7 @@ export class UIManager {
     this.unlockedPhase = saved.unlockedPhase;
     this.completedPhases = new Set(saved.completedPhases);
     this.bestScores = saved.bestScores;
+    this.earnedAchievements = new Set(saved.earnedAchievements);
 
     this.selectedLevelId = 1;
     this.selectedPhaseIndex = Math.min(this.unlockedPhase - 1, this.phases.length - 1);
@@ -32,6 +41,7 @@ export class UIManager {
 
     this.screenStart = document.getElementById("screen-start");
     this.screenInstructions = document.getElementById("screen-instructions");
+    this.screenAchievements = document.getElementById("screen-achievements");
     this.screenSettings = document.getElementById("screen-settings");
     this.screenPause = document.getElementById("screen-pause");
     this.screenEnd = document.getElementById("screen-end");
@@ -59,12 +69,13 @@ export class UIManager {
           unlockedPhase: Math.max(1, Math.min(this.phases.length, parsed.unlockedPhase || 1)),
           completedPhases: Array.isArray(parsed.completedPhases) ? parsed.completedPhases : [],
           bestScores: parsed.bestScores && typeof parsed.bestScores === "object" ? parsed.bestScores : {},
+          earnedAchievements: Array.isArray(parsed.earnedAchievements) ? parsed.earnedAchievements : [],
         };
       }
     } catch {
       // Ignore storage errors
     }
-    return { unlockedPhase: 1, completedPhases: [], bestScores: {} };
+    return { unlockedPhase: 1, completedPhases: [], bestScores: {}, earnedAchievements: [] };
   }
 
   saveProgress() {
@@ -75,6 +86,7 @@ export class UIManager {
           unlockedPhase: this.unlockedPhase,
           completedPhases: Array.from(this.completedPhases),
           bestScores: this.bestScores,
+          earnedAchievements: Array.from(this.earnedAchievements),
         })
       );
     } catch {
@@ -86,6 +98,7 @@ export class UIManager {
     this.unlockedPhase = 1;
     this.completedPhases.clear();
     this.bestScores = {};
+    this.earnedAchievements.clear();
     this.selectedLevelId = 1;
     this.selectedPhaseIndex = 0;
     try {
@@ -94,6 +107,25 @@ export class UIManager {
       // Ignore storage errors
     }
     this.renderLevelSelect();
+  }
+
+  renderAchievements() {
+    const list = document.getElementById("achievements-list");
+    list.innerHTML = "";
+    ACHIEVEMENTS.forEach((ach) => {
+      const earned = this.earnedAchievements.has(ach.id);
+      const item = document.createElement("div");
+      item.className = "instruction-item";
+      item.style.opacity = earned ? "1" : "0.45";
+      item.innerHTML = `
+        <span class="step-num">${earned ? ach.icon : "🔒"}</span>
+        <div>
+          <strong>${ach.title}${earned ? " — Earned" : ""}</strong>
+          <p>${ach.desc}</p>
+        </div>
+      `;
+      list.appendChild(item);
+    });
   }
 
   renderLevelSelect() {
@@ -161,6 +193,15 @@ export class UIManager {
     });
     document.getElementById("btn-instructions-back").addEventListener("click", () => {
       this.screenInstructions.classList.add("hidden");
+      this.screenStart.classList.remove("hidden");
+    });
+    document.getElementById("btn-achievements").addEventListener("click", () => {
+      this.renderAchievements();
+      this.screenStart.classList.add("hidden");
+      this.screenAchievements.classList.remove("hidden");
+    });
+    document.getElementById("btn-achievements-back").addEventListener("click", () => {
+      this.screenAchievements.classList.add("hidden");
       this.screenStart.classList.remove("hidden");
     });
     document.getElementById("btn-settings").addEventListener("click", () => {
@@ -281,9 +322,27 @@ export class UIManager {
 
     let achievement = "";
     if (won) {
-      if (avgStability >= 90) achievement = "ACHIEVEMENT: STEADY HAND (90%+ STABILITY)";
-      else if (perfectPlucks >= totalNodes) achievement = "ACHIEVEMENT: PERFECT PITCH";
-      else if (this.completedPhases.size === 1) achievement = "ACHIEVEMENT: FIRST HARMONY";
+      if (this.completedPhases.size >= 1) {
+        this.earnedAchievements.add("first_harmony");
+        achievement = "BADGE: FIRST HARMONY";
+      }
+      if (avgStability >= 90) {
+        this.earnedAchievements.add("steady_hand");
+        achievement = "BADGE: STEADY HAND (90%+ STABILITY)";
+      }
+      if (perfectPlucks >= totalNodes) {
+        this.earnedAchievements.add("perfect_pitch");
+        achievement = "BADGE: PERFECT PITCH";
+      }
+      if ([1, 2, 3, 4, 5, 6].every((id) => this.completedPhases.has(id))) {
+        this.earnedAchievements.add("canal_master");
+        achievement = "BADGE: CANAL MASTER";
+      }
+      if (this.completedPhases.size >= this.phases.length) {
+        this.earnedAchievements.add("grand_virtuoso");
+        achievement = "BADGE: GRAND VIRTUOSO";
+      }
+      this.saveProgress();
     }
     this.endAchievement.textContent = achievement;
     this.endAchievement.classList.toggle("hidden", !achievement);
