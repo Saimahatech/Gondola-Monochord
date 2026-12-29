@@ -1,6 +1,6 @@
 import { sound } from "./assets.js";
 import { GameEngine } from "./gameplay.js";
-import { LEVELS } from "./levels.js";
+import { LEVEL_GROUPS, PHASES } from "./levels.js";
 import { UIManager } from "./ui.js";
 
 const canvas = document.getElementById("game-canvas");
@@ -12,11 +12,11 @@ const game = new GameEngine(canvas, {
   onGameOver: (result) => ui.showEnd(result),
 });
 
-ui = new UIManager(LEVELS, {
-  onStart: (levelIndex) => {
-    const level = LEVELS[levelIndex];
-    ui.showPlaying(level);
-    game.startLevel(level);
+ui = new UIManager(PHASES, LEVEL_GROUPS, {
+  onStart: (phaseIndex) => {
+    const phase = PHASES[phaseIndex];
+    ui.showPlaying(phase);
+    game.startLevel(phase);
   },
   onPause: () => {
     game.pause();

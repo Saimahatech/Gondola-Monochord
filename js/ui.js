@@ -1,8 +1,18 @@
+const STORAGE_KEY = "gondola_monochord_progress_v1";
+
 export class UIManager {
-  constructor(levels, handlers) {
-    this.levels = levels;
+  constructor(phases, levelGroups, handlers) {
+    this.phases = phases;
+    this.levelGroups = levelGroups;
     this.handlers = handlers;
-    this.selectedLevelIndex = 0;
+
+    const saved = this.loadProgress();
+    this.unlockedPhase = saved.unlockedPhase;
+    this.completedPhases = new Set(saved.completedPhases);
+
+    this.selectedLevelId = 1;
+    this.selectedPhaseIndex = Math.min(this.unlockedPhase - 1, this.phases.length - 1);
+    this.selectedLevelId = this.phases[this.selectedPhaseIndex].levelId;
 
     this.hud = document.getElementById("hud");
     this.hudLevel = document.getElementById("hud-level");
@@ -34,24 +44,94 @@ export class UIManager {
     this.bindEvents();
   }
 
+  loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedPhase: Math.max(1, Math.min(this.phases.length, parsed.unlockedPhase || 1)),
+          completedPhases: Array.isArray(parsed.completedPhases) ? parsed.completedPhases : [],
+        };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return { unlockedPhase: 1, completedPhases: [] };
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          unlockedPhase: this.unlockedPhase,
+          completedPhases: Array.from(this.completedPhases),
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   renderLevelSelect() {
     const container = document.getElementById("level-select");
     container.innerHTML = "";
-    this.levels.forEach((lvl, idx) => {
+
+    // 5 Level Tabs
+    const levelRow = document.createElement("div");
+    levelRow.style.display = "flex";
+    levelRow.style.gap = "6px";
+    levelRow.style.justifyContent = "center";
+    levelRow.style.flexWrap = "wrap";
+    levelRow.style.marginBottom = "8px";
+
+    this.levelGroups.forEach((grp) => {
       const btn = document.createElement("button");
-      btn.className = `level-chip ${idx === this.selectedLevelIndex ? "active" : ""}`;
-      btn.textContent = `${lvl.id}. ${lvl.name}`;
+      btn.className = `level-chip ${grp.id === this.selectedLevelId ? "active" : ""}`;
+      btn.textContent = `L${grp.id}: ${grp.name}`;
       btn.addEventListener("click", () => {
-        this.selectedLevelIndex = idx;
+        this.selectedLevelId = grp.id;
+        const firstInLevel = this.phases.findIndex((p) => p.levelId === grp.id);
+        if (firstInLevel !== -1 && this.phases[firstInLevel].id <= this.unlockedPhase) {
+          this.selectedPhaseIndex = firstInLevel;
+        }
         this.renderLevelSelect();
       });
-      container.appendChild(btn);
+      levelRow.appendChild(btn);
     });
+    container.appendChild(levelRow);
+
+    // 6 Phases for selected level
+    const phaseRow = document.createElement("div");
+    phaseRow.style.display = "flex";
+    phaseRow.style.gap = "6px";
+    phaseRow.style.justifyContent = "center";
+    phaseRow.style.flexWrap = "wrap";
+
+    this.phases.forEach((phase, idx) => {
+      if (phase.levelId !== this.selectedLevelId) return;
+      const unlocked = phase.id <= this.unlockedPhase;
+      const completed = this.completedPhases.has(phase.id);
+      const btn = document.createElement("button");
+      btn.className = `level-chip ${idx === this.selectedPhaseIndex ? "active" : ""}`;
+      btn.disabled = !unlocked;
+      btn.style.opacity = unlocked ? "1" : "0.4";
+      btn.style.cursor = unlocked ? "pointer" : "not-allowed";
+      btn.textContent = unlocked ? `P${phase.phaseNum}${completed ? " ✓" : ""}` : `🔒 P${phase.phaseNum}`;
+      btn.addEventListener("click", () => {
+        if (!unlocked) return;
+        this.selectedPhaseIndex = idx;
+        this.renderLevelSelect();
+      });
+      phaseRow.appendChild(btn);
+    });
+    container.appendChild(phaseRow);
   }
 
   bindEvents() {
     document.getElementById("btn-start").addEventListener("click", () => {
-      this.handlers.onStart(this.selectedLevelIndex);
+      this.handlers.onStart(this.selectedPhaseIndex);
     });
     document.getElementById("btn-instructions").addEventListener("click", () => {
       this.screenStart.classList.add("hidden");
@@ -87,21 +167,26 @@ export class UIManager {
       this.handlers.onResume();
     });
     document.getElementById("btn-restart-pause").addEventListener("click", () => {
-      this.handlers.onStart(this.selectedLevelIndex);
+      this.handlers.onStart(this.selectedPhaseIndex);
     });
     document.getElementById("btn-menu-pause").addEventListener("click", () => {
       this.handlers.onMenu();
     });
     document.getElementById("btn-retry").addEventListener("click", () => {
-      this.handlers.onStart(this.selectedLevelIndex);
+      this.handlers.onStart(this.selectedPhaseIndex);
     });
     document.getElementById("btn-menu-end").addEventListener("click", () => {
       this.handlers.onMenu();
     });
     this.btnNextLevel.addEventListener("click", () => {
-      this.selectedLevelIndex = (this.selectedLevelIndex + 1) % this.levels.length;
-      this.renderLevelSelect();
-      this.handlers.onStart(this.selectedLevelIndex);
+      if (this.selectedPhaseIndex + 1 < this.phases.length) {
+        this.selectedPhaseIndex += 1;
+        this.selectedLevelId = this.phases[this.selectedPhaseIndex].levelId;
+        this.renderLevelSelect();
+        this.handlers.onStart(this.selectedPhaseIndex);
+      } else {
+        this.showStart();
+      }
     });
     this.btnMute.addEventListener("click", () => {
       const muted = this.handlers.onToggleMute();
@@ -117,9 +202,9 @@ export class UIManager {
     this.screenStart.classList.remove("hidden");
   }
 
-  showPlaying(level) {
-    this.hudLevel.textContent = level.id;
-    this.hudLevelName.textContent = level.name;
+  showPlaying(phase) {
+    this.hudLevel.textContent = `${phase.levelId}-${phase.phaseNum}`;
+    this.hudLevelName.textContent = phase.levelName;
     this.screenStart.classList.add("hidden");
     this.screenPause.classList.add("hidden");
     this.screenEnd.classList.add("hidden");
@@ -135,6 +220,15 @@ export class UIManager {
   }
 
   showEnd({ won, score, resonated, totalNodes }) {
+    if (won) {
+      const currentPhase = this.phases[this.selectedPhaseIndex];
+      this.completedPhases.add(currentPhase.id);
+      if (currentPhase.id >= this.unlockedPhase && this.unlockedPhase < this.phases.length) {
+        this.unlockedPhase = currentPhase.id + 1;
+      }
+      this.saveProgress();
+      this.renderLevelSelect();
+    }
     this.tutorialBanner.classList.add("hidden");
     this.screenEnd.classList.remove("hidden");
     this.endTitle.textContent = won ? "Harmonic Complete" : "Gondola Capsized";

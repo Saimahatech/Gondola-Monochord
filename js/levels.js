@@ -1,75 +1,47 @@
-export const LEVELS = [
-  {
-    id: 1,
-    name: "Beginner: First Resonance",
-    isTutorial: true,
-    skyTop: "#0b132b",
-    skyBottom: "#1c2541",
-    stringColor: "#f4c95d",
-    accentColor: "#f4c95d",
-    cableSag: 30,
-    windStrength: 10,
-    windFreq: 0.9,
-    nodes: [
-      { xRatio: 0.42, note: 0 },
-      { xRatio: 0.7, note: 2 },
-    ],
-  },
-  {
-    id: 2,
-    name: "Intermediate: Twin Harmonics",
-    isTutorial: false,
-    skyTop: "#14102b",
-    skyBottom: "#2b1e4a",
-    stringColor: "#60a5fa",
-    accentColor: "#93c5fd",
-    cableSag: 60,
-    windStrength: 30,
-    windFreq: 1.5,
-    nodes: [
-      { xRatio: 0.24, note: 1 },
-      { xRatio: 0.42, note: 3 },
-      { xRatio: 0.62, note: 4 },
-      { xRatio: 0.8, note: 6 },
-    ],
-  },
-  {
-    id: 3,
-    name: "Advanced: Grand Monochord",
-    isTutorial: false,
-    skyTop: "#1a0b1c",
-    skyBottom: "#3a1530",
-    stringColor: "#f472b6",
-    accentColor: "#f9a8d4",
-    cableSag: 76,
-    windStrength: 45,
-    windFreq: 2.0,
-    nodes: [
-      { xRatio: 0.2, note: 0 },
-      { xRatio: 0.35, note: 2 },
-      { xRatio: 0.5, note: 4 },
-      { xRatio: 0.66, note: 5 },
-      { xRatio: 0.82, note: 7 },
-    ],
-  },
-  {
-    id: 4,
-    name: "Mastery: Celestial Monochord",
-    isTutorial: false,
-    skyTop: "#090818",
-    skyBottom: "#24163d",
-    stringColor: "#34d399",
-    accentColor: "#6ee7b7",
-    cableSag: 84,
-    windStrength: 55,
-    windFreq: 2.35,
-    nodes: [
-      { xRatio: 0.18, note: 0 },
-      { xRatio: 0.31, note: 2 },
-      { xRatio: 0.45, note: 4 },
-      { xRatio: 0.58, note: 5 },
-      { xRatio: 0.72, note: 6 },
-      { xRatio: 0.84, note: 7 },
-    ],
-  },
+export const LEVEL_GROUPS = [
+  { id: 1, name: "Twilight Canal", skyTop: "#0b132b", skyBottom: "#1c2541", stringColor: "#f4c95d", accentColor: "#f4c95d" },
+  { id: 2, name: "Harmonic Bridge", skyTop: "#14102b", skyBottom: "#2b1e4a", stringColor: "#60a5fa", accentColor: "#93c5fd" },
+  { id: 3, name: "Resonance Spire", skyTop: "#1a0b1c", skyBottom: "#3a1530", stringColor: "#f472b6", accentColor: "#f9a8d4" },
+  { id: 4, name: "Celestial Monochord", skyTop: "#090818", skyBottom: "#24163d", stringColor: "#34d399", accentColor: "#6ee7b7" },
+  { id: 5, name: "Grand Symphony", skyTop: "#170b0b", skyBottom: "#3b1717", stringColor: "#fb923c", accentColor: "#fdba74" },
 ];
+
+function buildNodes(count) {
+  const nodes = [];
+  const start = 0.2;
+  const end = 0.84;
+  const step = count > 1 ? (end - start) / (count - 1) : 0;
+  for (let i = 0; i < count; i++) {
+    nodes.push({
+      xRatio: Number((start + step * i).toFixed(2)),
+      note: (i * 2) % 8,
+    });
+  }
+  return nodes;
+}
+
+export const PHASES = [];
+
+LEVEL_GROUPS.forEach((group, gIdx) => {
+  for (let p = 1; p <= 6; p++) {
+    const id = gIdx * 6 + p; // 1..30
+    const difficulty = (id - 1) / 29; // 0..1
+    const nodeCount = Math.min(6, 2 + Math.floor((id - 1) / 6));
+    PHASES.push({
+      id,
+      levelId: group.id,
+      phaseNum: p,
+      levelName: group.name,
+      name: `${group.name} ${group.id}-${p}`,
+      isTutorial: id === 1,
+      skyTop: group.skyTop,
+      skyBottom: group.skyBottom,
+      stringColor: group.stringColor,
+      accentColor: group.accentColor,
+      cableSag: Math.round(28 + difficulty * 62),
+      windStrength: Math.round(8 + difficulty * 52),
+      windFreq: Number((0.85 + difficulty * 1.65).toFixed(2)),
+      nodes: buildNodes(nodeCount),
+    });
+  }
+});
