@@ -45,6 +45,8 @@ export class GameEngine {
     this.ripples = [];
     this.floatingTexts = [];
     this.completionTimer = 0;
+    this.stabilitySamples = [];
+    this.perfectPlucks = 0;
     this.tutorialStep = 1;
   }
 
@@ -164,14 +166,20 @@ export class GameEngine {
 
     if (hitNode) {
       hitNode.resonated = true;
-      this.score += 250;
+      const dist = Math.abs(this.gondola.t - hitNode.xRatio);
+      const accuracy = Math.max(0, 1 - dist / snap);
+      const stability = this.getStabilityPercent() / 100;
+      const points = Math.round(150 + accuracy * 150 + stability * 100);
+      if (accuracy > 0.75) this.perfectPlucks += 1;
+
+      this.score += points;
       this.cableWaveVel = -90;
       this.gondola.tiltVel *= 0.2;
       sound.playPluck(hitNode.note);
       sound.playOrb(this.nodes.filter((n) => n.resonated).length);
       this.spawnParticles(pos.x, pos.y, "#4ade80", 18);
       this.ripples.push({ x: pos.x, y: pos.y, r: 12, maxR: 75, life: 0.65, maxLife: 0.65, color: "#4ade80" });
-      this.floatingTexts.push({ x: pos.x, y: pos.y - 24, text: "+250 HARMONY", life: 0.9, maxLife: 0.9, color: "#4ade80" });
+      this.floatingTexts.push({ x: pos.x, y: pos.y - 24, text: `+${points} HARMONY`, life: 0.9, maxLife: 0.9, color: "#4ade80" });
       this.updateTutorial();
     } else {
       this.cableWaveVel += 90;
@@ -325,7 +333,8 @@ export class GameEngine {
       return;
     }
 
-    // Score ticks up gently while balanced
+    // Score ticks up gently while balanced & sample stability
+    this.stabilitySamples.push(this.getStabilityPercent());
     if (this.isBalanced()) {
       this.score += dt * 15;
     }
@@ -348,11 +357,19 @@ export class GameEngine {
       this.completionTimer -= dt;
       if (this.completionTimer <= 0) {
         this.state = "ended";
+        const avgStability =
+          this.stabilitySamples.length > 0
+            ? this.stabilitySamples.reduce((a, b) => a + b, 0) / this.stabilitySamples.length
+            : 100;
+        const stars = avgStability >= 85 ? 3 : avgStability >= 65 ? 2 : 1;
         this.callbacks.onGameOver({
           won: true,
           score: Math.floor(this.score),
           resonated: this.nodes.length,
           totalNodes: this.nodes.length,
+          stars,
+          avgStability: Math.round(avgStability),
+          perfectPlucks: this.perfectPlucks,
         });
         return;
       }

@@ -34,7 +34,9 @@ export class UIManager {
     this.showTutorialHints = true;
 
     this.endTitle = document.getElementById("end-title");
+    this.endStars = document.getElementById("end-stars");
     this.endSubtitle = document.getElementById("end-subtitle");
+    this.endAchievement = document.getElementById("end-achievement");
     this.endScore = document.getElementById("end-score");
     this.endNodes = document.getElementById("end-nodes");
     this.btnNextLevel = document.getElementById("btn-next-level");
@@ -219,7 +221,7 @@ export class UIManager {
     this.screenPause.classList.add("hidden");
   }
 
-  showEnd({ won, score, resonated, totalNodes }) {
+  showEnd({ won, score, resonated, totalNodes, stars = 0, avgStability = 0, perfectPlucks = 0 }) {
     if (won) {
       const currentPhase = this.phases[this.selectedPhaseIndex];
       this.completedPhases.add(currentPhase.id);
@@ -232,8 +234,19 @@ export class UIManager {
     this.tutorialBanner.classList.add("hidden");
     this.screenEnd.classList.remove("hidden");
     this.endTitle.textContent = won ? "Harmonic Complete" : "Gondola Capsized";
+    this.endStars.textContent = won ? "★".repeat(stars) + "☆".repeat(3 - stars) : "";
+
+    let achievement = "";
+    if (won) {
+      if (avgStability >= 90) achievement = "ACHIEVEMENT: STEADY HAND (90%+ STABILITY)";
+      else if (perfectPlucks >= totalNodes) achievement = "ACHIEVEMENT: PERFECT PITCH";
+      else if (this.completedPhases.size === 1) achievement = "ACHIEVEMENT: FIRST HARMONY";
+    }
+    this.endAchievement.textContent = achievement;
+    this.endAchievement.classList.toggle("hidden", !achievement);
+
     this.endSubtitle.textContent = won
-      ? "You balanced the monochord and docked in harmony."
+      ? `Average Stability: ${avgStability}% — Docked in harmony!`
       : "The gondola tilted too far off balance. Try again!";
     this.endScore.textContent = score;
     this.endNodes.textContent = `${resonated} / ${totalNodes}`;
