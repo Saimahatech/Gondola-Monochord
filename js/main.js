@@ -8,6 +8,7 @@ const canvas = document.getElementById("game-canvas");
 let ui;
 const game = new GameEngine(canvas, {
   onHudUpdate: (hudState) => ui.updateHud(hudState),
+  onTutorialUpdate: (info) => ui.updateTutorial(info),
   onGameOver: (result) => ui.showEnd(result),
 });
 
@@ -32,14 +33,14 @@ ui = new UIManager(LEVELS, {
   onToggleMute: () => sound.toggleMute(),
 });
 
-// Keyboard & Pointer Controls
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") {
+    game.setInput("left", true);
+  } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+    game.setInput("right", true);
+  } else if (e.code === "Space") {
     e.preventDefault();
-    game.pluckJump();
-  } else if (e.code === "ArrowDown" || e.code === "KeyS") {
-    e.preventDefault();
-    game.fastDrop();
+    game.pluck();
   } else if (e.code === "KeyP" || e.code === "Escape") {
     if (game.state === "playing") {
       game.pause();
@@ -51,6 +52,14 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") {
+    game.setInput("left", false);
+  } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+    game.setInput("right", false);
+  }
+});
+
 canvas.addEventListener("pointerdown", () => {
-  game.pluckJump();
+  game.pluck();
 });

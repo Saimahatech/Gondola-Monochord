@@ -8,17 +8,20 @@ export class GameEngine {
 
     this.width = canvas.width;
     this.height = canvas.height;
-    this.stringY = this.height * 0.62;
+    this.leftAnchorX = 90;
+    this.rightAnchorX = this.width - 90;
+    this.anchorY = this.height * 0.44;
 
     this.state = "idle"; // idle | playing | paused | ended
     this.level = null;
     this.rafId = null;
     this.lastTime = 0;
+    this.input = { left: false, right: false };
 
     this.stars = Array.from({ length: 55 }, () => ({
       x: Math.random() * this.width,
-      y: Math.random() * (this.height * 0.58),
-      r: 0.8 + Math.random() * 1.6,
+      y: Math.random() * (this.height * 0.55),
+      r: 0.8 + Math.random() * 1.5,
       alpha: 0.3 + Math.random() * 0.6,
     }));
 
@@ -27,33 +30,32 @@ export class GameEngine {
 
   resetEntities() {
     this.gondola = {
-      x: 150,
-      y: this.stringY - 12,
-      vy: 0,
-      onString: true,
-      tilt: 0,
+      t: 0.08, // 0..1 along cable
+      vt: 0,
+      tilt: 0, // -1..1 (safe zone is -0.4..0.4)
+      tiltVel: 0,
     };
-    this.stringWave = 0;
-    this.stringWaveVel = 0;
+    this.cableWave = 0;
+    this.cableWaveVel = 0;
     this.elapsed = 0;
     this.score = 0;
-    this.combo = 1;
-    this.bestCombo = 1;
-    this.pluckCount = 0;
-
-    this.obstacles = [];
-    this.orbs = [];
+    this.nodes = [];
     this.particles = [];
-    this.obstacleTimer = 0.8;
-    this.orbTimer = 0.4;
+    this.tutorialStep = 1;
   }
 
   startLevel(level) {
     this.level = level;
     this.resetEntities();
+    this.nodes = level.nodes.map((n) => ({
+      ...n,
+      resonated: false,
+      pulse: 0,
+    }));
     this.state = "playing";
     this.lastTime = performance.now();
     this.callbacks.onHudUpdate(this.getHudState());
+    this.updateTutorial();
     this.loop(this.lastTime);
   }
 
@@ -75,29 +77,93 @@ export class GameEngine {
     if (this.rafId) cancelAnimationFrame(this.rafId);
   }
 
-  pluckJump() {
+  setInput(dir, active) {
+    this.input[dir] = active;
+  }
+
+  getCablePoint(t) {
+    const x = this.leftAnchorX + (this.rightAnchorX - this.leftAnchorX) * t;
+    const sag = 4 * t * (1 - t) * (this.level ? this.level.cableSag : 45);
+    const wave = Math.sin(t * Math.PI) * this.cableWave;
+    return { x, y: this.anchorY + sag + wave };
+  }
+
+  isBalanced() {
+    return Math.abs(this.gondola.tilt) <= 0.42;
+  }
+
+  pluck() {
     if (this.state !== "playing") return;
-    if (this.gondola.onString || this.gondola.y > this.stringY - 24) {
-      this.gondola.vy = -520;
-      this.gondola.onString = false;
-      this.stringWaveVel = 260;
-      this.pluckCount += 1;
-      sound.playPluck(this.pluckCount);
-      this.spawnParticles(this.gondola.x, this.stringY, this.level.stringColor, 10);
+    const pos = this.getCablePoint(this.gondola.t);
+
+    if (!this.isBalanced()) {
+      // Plucking off-balance amplifies sway
+      this.cableWaveVel += (this.gondola.tilt > 0 ? 1 : -1) * 140;
+      sound.playDissonance();
+      this.spawnParticles(pos.x, pos.y, "#f87171", 8);
+      return;
+    }
+
+    // Check if near an unresonated node
+    let hitNode = null;
+    for (const node of this.nodes) {
+      if (!node.resonated && Math.abs(this.gondola.t - node.xRatio) < 0.045) {
+        hitNode = node;
+        break;
+      }
+    }
+
+    if (hitNode) {
+      hitNode.resonated = true;
+      this.score += 250;
+      this.cableWaveVel = -120;
+      this.gondola.tiltVel *= 0.25;
+      sound.playPluck(hitNode.note);
+      sound.playOrb(this.nodes.filter((n) => n.resonated).length);
+      this.spawnParticles(pos.x, pos.y, "#4ade80", 16);
+      this.updateTutorial();
+    } else {
+      this.cableWaveVel += 90;
+      sound.playPluck(0);
+      this.spawnParticles(pos.x, pos.y, this.level.stringColor, 6);
     }
   }
 
-  fastDrop() {
-    if (this.state !== "playing") return;
-    if (!this.gondola.onString) {
-      this.gondola.vy = Math.max(this.gondola.vy, 460);
+  updateTutorial() {
+    if (!this.level || !this.level.isTutorial) {
+      this.callbacks.onTutorialUpdate(null);
+      return;
+    }
+    const resonatedCount = this.nodes.filter((n) => n.resonated).length;
+    if (resonatedCount === 0) {
+      if (Math.abs(this.gondola.t - this.nodes[0].xRatio) < 0.05) {
+        this.callbacks.onTutorialUpdate({
+          step: "STEP 2",
+          text: "Balanced on a node! Press Space or Click to pluck & resonate.",
+        });
+      } else {
+        this.callbacks.onTutorialUpdate({
+          step: "STEP 1",
+          text: "Use ← / → (or A / D) to glide to the glowing Resonance Node.",
+        });
+      }
+    } else if (resonatedCount < this.nodes.length) {
+      this.callbacks.onTutorialUpdate({
+        step: "STEP 2",
+        text: "Resonate the remaining node while keeping the balance needle green.",
+      });
+    } else {
+      this.callbacks.onTutorialUpdate({
+        step: "STEP 3",
+        text: "All nodes in harmony! Glide into the Anchor Dock on the right.",
+      });
     }
   }
 
   spawnParticles(x, y, color, count = 8) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 40 + Math.random() * 140;
+      const speed = 40 + Math.random() * 120;
       this.particles.push({
         x,
         y,
@@ -112,13 +178,12 @@ export class GameEngine {
   }
 
   getHudState() {
-    const progress = this.level
-      ? Math.min(100, (this.elapsed / this.level.duration) * 100)
-      : 0;
+    const resonated = this.nodes.filter((n) => n.resonated).length;
     return {
       score: Math.floor(this.score),
-      combo: this.combo,
-      progress,
+      tilt: this.gondola.tilt,
+      resonated,
+      totalNodes: this.nodes.length,
     };
   }
 
@@ -138,96 +203,65 @@ export class GameEngine {
   update(dt) {
     const lvl = this.level;
     this.elapsed += dt;
-    this.score += dt * 10 * this.combo;
 
-    // Monochord string spring physics
-    const springK = 140;
-    const damping = 7;
-    this.stringWaveVel += (-springK * this.stringWave - damping * this.stringWaveVel) * dt;
-    this.stringWave += this.stringWaveVel * dt;
+    // Cable spring physics
+    this.cableWaveVel += (-110 * this.cableWave - 6 * this.cableWaveVel) * dt;
+    this.cableWave += this.cableWaveVel * dt;
 
-    // Gondola physics
-    const gravity = 1280;
-    this.gondola.vy += gravity * dt;
-    this.gondola.y += this.gondola.vy * dt;
+    // Horizontal movement along cable
+    const moveDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    this.gondola.vt += moveDir * 0.55 * dt;
+    this.gondola.vt *= Math.pow(0.08, dt);
+    this.gondola.t = Math.max(0.04, Math.min(0.96, this.gondola.t + this.gondola.vt * dt));
 
-    const restY = this.stringY - 12 + this.stringWave * 0.25;
-    if (this.gondola.y >= restY) {
-      this.gondola.y = restY;
-      this.gondola.vy = 0;
-      this.gondola.onString = true;
-    } else {
-      this.gondola.onString = false;
-    }
-    this.gondola.tilt = Math.max(-0.32, Math.min(0.28, this.gondola.vy * 0.00055));
+    // Balance physics: wind + movement inertia + counter-balance
+    const wind =
+      Math.sin(this.elapsed * lvl.windFreq) *
+      (lvl.windStrength / 100) *
+      (0.7 + 0.3 * Math.cos(this.elapsed * 0.7));
+    const inertia = -this.gondola.vt * 1.4;
+    const restoring = -this.gondola.tilt * 1.9;
+    this.gondola.tiltVel += (wind + inertia + restoring) * dt;
+    this.gondola.tiltVel *= Math.pow(0.18, dt);
+    this.gondola.tilt += this.gondola.tiltVel * dt;
 
-    // Spawn dissonance obstacles
-    this.obstacleTimer -= dt;
-    if (this.obstacleTimer <= 0) {
-      this.obstacleTimer = lvl.obstacleRate * (0.75 + Math.random() * 0.55);
-      const isAerial = Math.random() < 0.3;
-      this.obstacles.push({
-        x: this.width + 30,
-        y: isAerial ? this.stringY - 95 : this.stringY - 16,
-        r: 15,
+    // Check capsize
+    if (Math.abs(this.gondola.tilt) >= 1.0) {
+      sound.playDissonance();
+      this.state = "ended";
+      this.callbacks.onGameOver({
+        won: false,
+        score: Math.floor(this.score),
+        resonated: this.nodes.filter((n) => n.resonated).length,
+        totalNodes: this.nodes.length,
       });
+      return;
     }
 
-    // Spawn harmonic orbs
-    this.orbTimer -= dt;
-    if (this.orbTimer <= 0) {
-      this.orbTimer = lvl.orbRate * (0.7 + Math.random() * 0.6);
-      const heightOffset = 35 + Math.random() * 115;
-      this.orbs.push({
-        x: this.width + 30,
-        y: this.stringY - heightOffset,
-        r: 10,
-        pulse: Math.random() * Math.PI * 2,
+    // Score ticks up gently while balanced
+    if (this.isBalanced()) {
+      this.score += dt * 15;
+    }
+
+    // Check dock arrival
+    const allResonated = this.nodes.every((n) => n.resonated);
+    if (allResonated && this.gondola.t >= 0.91 && this.isBalanced()) {
+      this.score += 500;
+      sound.playOrb(6);
+      this.state = "ended";
+      this.callbacks.onGameOver({
+        won: true,
+        score: Math.floor(this.score),
+        resonated: this.nodes.length,
+        totalNodes: this.nodes.length,
       });
+      return;
     }
 
-    // Move & collide obstacles
-    for (let i = this.obstacles.length - 1; i >= 0; i--) {
-      const obs = this.obstacles[i];
-      obs.x -= lvl.speed * dt;
-      const dx = obs.x - this.gondola.x;
-      const dy = obs.y - this.gondola.y;
-      if (dx * dx + dy * dy < (obs.r + 16) * (obs.r + 16)) {
-        sound.playDissonance();
-        this.spawnParticles(this.gondola.x, this.gondola.y, "#f87171", 18);
-        this.state = "ended";
-        this.callbacks.onGameOver({
-          won: false,
-          score: Math.floor(this.score),
-          bestCombo: this.bestCombo,
-        });
-        return;
-      }
-      if (obs.x < -40) this.obstacles.splice(i, 1);
+    // Update node pulse & particles
+    for (const node of this.nodes) {
+      node.pulse += dt * 3.5;
     }
-
-    // Move & collect orbs
-    for (let i = this.orbs.length - 1; i >= 0; i--) {
-      const orb = this.orbs[i];
-      orb.x -= lvl.speed * dt;
-      orb.pulse += dt * 4;
-      const dx = orb.x - this.gondola.x;
-      const dy = orb.y - this.gondola.y;
-      if (dx * dx + dy * dy < (orb.r + 22) * (orb.r + 22)) {
-        this.combo = Math.min(8, this.combo + 1);
-        this.bestCombo = Math.max(this.bestCombo, this.combo);
-        this.score += 50 * this.combo;
-        sound.playOrb(this.combo);
-        this.spawnParticles(orb.x, orb.y, "#93c5fd", 12);
-        this.orbs.splice(i, 1);
-        continue;
-      }
-      if (orb.x < -40) {
-        this.orbs.splice(i, 1);
-      }
-    }
-
-    // Update particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
@@ -236,24 +270,15 @@ export class GameEngine {
       if (p.life <= 0) this.particles.splice(i, 1);
     }
 
+    if (lvl.isTutorial) this.updateTutorial();
     this.callbacks.onHudUpdate(this.getHudState());
-
-    // Level complete check
-    if (this.elapsed >= lvl.duration) {
-      this.state = "ended";
-      this.callbacks.onGameOver({
-        won: true,
-        score: Math.floor(this.score),
-        bestCombo: this.bestCombo,
-      });
-    }
   }
 
   render() {
     const ctx = this.ctx;
     const lvl = this.level;
 
-    // Sky gradient
+    // Sky
     const sky = ctx.createLinearGradient(0, 0, 0, this.height);
     sky.addColorStop(0, lvl.skyTop);
     sky.addColorStop(1, lvl.skyBottom);
@@ -268,60 +293,70 @@ export class GameEngine {
       ctx.fill();
     }
 
-    // Water reflection below string
-    ctx.fillStyle = "rgba(6, 10, 20, 0.55)";
-    ctx.fillRect(0, this.stringY + 24, this.width, this.height - this.stringY);
+    // Canal water
+    ctx.fillStyle = "rgba(6, 10, 20, 0.65)";
+    ctx.fillRect(0, this.height * 0.78, this.width, this.height * 0.22);
 
-    // Monochord string
+    // Anchor towers
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(this.leftAnchorX - 14, this.anchorY - 12, 28, this.height - this.anchorY + 12);
+    ctx.fillRect(this.rightAnchorX - 14, this.anchorY - 12, 28, this.height - this.anchorY + 12);
+
+    // Anchor Dock indicator on right tower
+    const allResonated = this.nodes.every((n) => n.resonated);
+    ctx.save();
+    ctx.fillStyle = allResonated ? "#4ade80" : "rgba(255,255,255,0.2)";
+    ctx.beginPath();
+    ctx.arc(this.rightAnchorX, this.anchorY - 22, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Monochord Cable
     ctx.save();
     ctx.strokeStyle = lvl.stringColor;
     ctx.lineWidth = 3;
     ctx.shadowColor = lvl.stringColor;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.moveTo(0, this.stringY);
-    ctx.quadraticCurveTo(
-      this.gondola.x,
-      this.stringY + this.stringWave,
-      this.width,
-      this.stringY
-    );
+    for (let i = 0; i <= 40; i++) {
+      const pt = this.getCablePoint(i / 40);
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
     ctx.stroke();
     ctx.restore();
 
-    // Harmonic Orbs
-    for (const orb of this.orbs) {
-      const r = orb.r + Math.sin(orb.pulse) * 1.8;
+    // Resonance Nodes
+    for (const node of this.nodes) {
+      const pt = this.getCablePoint(node.xRatio);
+      const r = 11 + Math.sin(node.pulse) * 2;
       ctx.save();
-      ctx.fillStyle = "#93c5fd";
-      ctx.shadowColor = "#60a5fa";
-      ctx.shadowBlur = 14;
+      ctx.strokeStyle = node.resonated ? "#4ade80" : "#93c5fd";
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = node.resonated ? "rgba(74, 222, 128, 0.25)" : "rgba(147, 197, 253, 0.15)";
       ctx.beginPath();
-      ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Dissonance Obstacles (dark jagged diamonds)
-    for (const obs of this.obstacles) {
-      ctx.save();
-      ctx.translate(obs.x, obs.y);
-      ctx.fillStyle = "#ef4444";
-      ctx.strokeStyle = "#fca5a5";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -obs.r);
-      ctx.lineTo(obs.r, 0);
-      ctx.lineTo(0, obs.r);
-      ctx.lineTo(-obs.r, 0);
-      ctx.closePath();
+      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
-    // Gondola
-    drawGondola(ctx, this.gondola.x, this.gondola.y, this.gondola.tilt, lvl.accentColor);
+    // Gondola suspended from cable
+    const gPos = this.getCablePoint(this.gondola.t);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(gPos.x, gPos.y);
+    ctx.lineTo(gPos.x, gPos.y + 34);
+    ctx.stroke();
+
+    drawGondola(
+      ctx,
+      gPos.x,
+      gPos.y + 38,
+      this.gondola.tilt * 0.65,
+      this.isBalanced() ? lvl.accentColor : "#f87171"
+    );
 
     // Particles
     for (const p of this.particles) {

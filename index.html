@@ -15,11 +15,16 @@
       <div class="hud-left">
         <span class="hud-label">LEVEL</span>
         <span id="hud-level" class="hud-value">1</span>
-        <span id="hud-level-name" class="hud-sub">Twilight Canal</span>
+        <span id="hud-level-name" class="hud-sub">First Resonance</span>
       </div>
       <div class="hud-center">
-        <div class="progress-track">
-          <div id="hud-progress" class="progress-fill"></div>
+        <div class="balance-label">
+          <span>BALANCE</span>
+          <span id="hud-nodes">Nodes: 0 / 2</span>
+        </div>
+        <div class="balance-track">
+          <div class="balance-safe-zone"></div>
+          <div id="hud-balance-needle" class="balance-needle"></div>
         </div>
       </div>
       <div class="hud-right">
@@ -27,26 +32,28 @@
           <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value">0</span>
         </div>
-        <div class="hud-stat">
-          <span class="hud-label">COMBO</span>
-          <span id="hud-combo" class="hud-value">x1</span>
-        </div>
         <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
         <button id="btn-pause" class="icon-btn" title="Pause">⏸</button>
       </div>
     </div>
 
+    <!-- Tutorial Banner -->
+    <div id="tutorial-banner" class="tutorial-banner hidden">
+      <span id="tutorial-step" class="tutorial-step">STEP 1</span>
+      <span id="tutorial-text">Use ← / → (or A / D) to glide along the cable and keep your balance.</span>
+    </div>
+
     <!-- Start Screen -->
     <div id="screen-start" class="overlay">
       <div class="panel">
-        <div class="badge">2D MUSICAL ARCADE</div>
+        <div class="badge">PRECISION BALANCING PUZZLE</div>
         <h1>Gondola Monochord</h1>
         <p class="subtitle">
-          Glide along the single resonant string. Pluck to leap, dive to dodge dissonance, and gather harmonic orbs.
+          Pilot a suspended gondola across resonant cables. Keep your balance, pluck each tuning node in harmony, and dock safely.
         </p>
         <div class="controls-hint">
-          <span><kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>Click</kbd> Pluck &amp; Leap</span>
-          <span><kbd>↓</kbd> / <kbd>S</kbd> Fast Drop</span>
+          <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> Glide &amp; Counter-Balance</span>
+          <span><kbd>Space</kbd> / <kbd>Click</kbd> Pluck &amp; Resonate</span>
           <span><kbd>P</kbd> Pause</span>
         </div>
         <div id="level-select" class="level-select"></div>
@@ -74,7 +81,7 @@
         <p id="end-subtitle" class="subtitle"></p>
         <div class="end-stats">
           <div><span class="hud-label">SCORE</span><strong id="end-score">0</strong></div>
-          <div><span class="hud-label">BEST COMBO</span><strong id="end-combo">x1</strong></div>
+          <div><span class="hud-label">NODES</span><strong id="end-nodes">0 / 0</strong></div>
         </div>
         <div class="btn-row">
           <button id="btn-next-level" class="primary-btn">Next Level</button>

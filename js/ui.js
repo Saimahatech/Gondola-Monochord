@@ -8,8 +8,12 @@ export class UIManager {
     this.hudLevel = document.getElementById("hud-level");
     this.hudLevelName = document.getElementById("hud-level-name");
     this.hudScore = document.getElementById("hud-score");
-    this.hudCombo = document.getElementById("hud-combo");
-    this.hudProgress = document.getElementById("hud-progress");
+    this.hudNodes = document.getElementById("hud-nodes");
+    this.hudNeedle = document.getElementById("hud-balance-needle");
+
+    this.tutorialBanner = document.getElementById("tutorial-banner");
+    this.tutorialStep = document.getElementById("tutorial-step");
+    this.tutorialText = document.getElementById("tutorial-text");
 
     this.screenStart = document.getElementById("screen-start");
     this.screenPause = document.getElementById("screen-pause");
@@ -18,7 +22,7 @@ export class UIManager {
     this.endTitle = document.getElementById("end-title");
     this.endSubtitle = document.getElementById("end-subtitle");
     this.endScore = document.getElementById("end-score");
-    this.endCombo = document.getElementById("end-combo");
+    this.endNodes = document.getElementById("end-nodes");
     this.btnNextLevel = document.getElementById("btn-next-level");
     this.btnMute = document.getElementById("btn-mute");
 
@@ -76,6 +80,7 @@ export class UIManager {
 
   showStart() {
     this.hud.classList.add("hidden");
+    this.tutorialBanner.classList.add("hidden");
     this.screenPause.classList.add("hidden");
     this.screenEnd.classList.add("hidden");
     this.screenStart.classList.remove("hidden");
@@ -98,20 +103,32 @@ export class UIManager {
     this.screenPause.classList.add("hidden");
   }
 
-  showEnd({ won, score, bestCombo }) {
+  showEnd({ won, score, resonated, totalNodes }) {
+    this.tutorialBanner.classList.add("hidden");
     this.screenEnd.classList.remove("hidden");
-    this.endTitle.textContent = won ? "Harmonic Complete" : "Dissonance Struck";
+    this.endTitle.textContent = won ? "Harmonic Complete" : "Gondola Capsized";
     this.endSubtitle.textContent = won
-      ? "You glided across the entire monochord in tune."
-      : "The gondola lost its resonance. Try again!";
+      ? "You balanced the monochord and docked in harmony."
+      : "The gondola tilted too far off balance. Try again!";
     this.endScore.textContent = score;
-    this.endCombo.textContent = `x${bestCombo}`;
+    this.endNodes.textContent = `${resonated} / ${totalNodes}`;
     this.btnNextLevel.classList.toggle("hidden", !won);
   }
 
-  updateHud({ score, combo, progress }) {
+  updateHud({ score, tilt, resonated, totalNodes }) {
     this.hudScore.textContent = score;
-    this.hudCombo.textContent = `x${combo}`;
-    this.hudProgress.style.width = `${progress}%`;
+    this.hudNodes.textContent = `Nodes: ${resonated} / ${totalNodes}`;
+    const pct = Math.max(4, Math.min(96, 50 + tilt * 46));
+    this.hudNeedle.style.left = `${pct}%`;
+  }
+
+  updateTutorial(info) {
+    if (!info) {
+      this.tutorialBanner.classList.add("hidden");
+      return;
+    }
+    this.tutorialBanner.classList.remove("hidden");
+    this.tutorialStep.textContent = info.step;
+    this.tutorialText.textContent = info.text;
   }
 }
