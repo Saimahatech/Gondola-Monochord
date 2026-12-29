@@ -9,6 +9,7 @@ export class UIManager {
     const saved = this.loadProgress();
     this.unlockedPhase = saved.unlockedPhase;
     this.completedPhases = new Set(saved.completedPhases);
+    this.bestScores = saved.bestScores;
 
     this.selectedLevelId = 1;
     this.selectedPhaseIndex = Math.min(this.unlockedPhase - 1, this.phases.length - 1);
@@ -57,12 +58,13 @@ export class UIManager {
         return {
           unlockedPhase: Math.max(1, Math.min(this.phases.length, parsed.unlockedPhase || 1)),
           completedPhases: Array.isArray(parsed.completedPhases) ? parsed.completedPhases : [],
+          bestScores: parsed.bestScores && typeof parsed.bestScores === "object" ? parsed.bestScores : {},
         };
       }
     } catch {
       // Ignore storage errors
     }
-    return { unlockedPhase: 1, completedPhases: [] };
+    return { unlockedPhase: 1, completedPhases: [], bestScores: {} };
   }
 
   saveProgress() {
@@ -72,11 +74,26 @@ export class UIManager {
         JSON.stringify({
           unlockedPhase: this.unlockedPhase,
           completedPhases: Array.from(this.completedPhases),
+          bestScores: this.bestScores,
         })
       );
     } catch {
       // Ignore storage errors
     }
+  }
+
+  resetProgress() {
+    this.unlockedPhase = 1;
+    this.completedPhases.clear();
+    this.bestScores = {};
+    this.selectedLevelId = 1;
+    this.selectedPhaseIndex = 0;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    this.renderLevelSelect();
   }
 
   renderLevelSelect() {
@@ -151,6 +168,11 @@ export class UIManager {
       this.screenSettings.classList.remove("hidden");
     });
     document.getElementById("btn-settings-back").addEventListener("click", () => {
+      this.screenSettings.classList.add("hidden");
+      this.screenStart.classList.remove("hidden");
+    });
+    document.getElementById("btn-reset-progress").addEventListener("click", () => {
+      this.resetProgress();
       this.screenSettings.classList.add("hidden");
       this.screenStart.classList.remove("hidden");
     });
@@ -245,6 +267,7 @@ export class UIManager {
     if (won) {
       const currentPhase = this.phases[this.selectedPhaseIndex];
       this.completedPhases.add(currentPhase.id);
+      this.bestScores[currentPhase.id] = Math.max(this.bestScores[currentPhase.id] || 0, score);
       if (currentPhase.id >= this.unlockedPhase && this.unlockedPhase < this.phases.length) {
         this.unlockedPhase = currentPhase.id + 1;
       }
