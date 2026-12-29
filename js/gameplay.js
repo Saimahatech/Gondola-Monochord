@@ -17,7 +17,7 @@ export class GameEngine {
     this.rafId = null;
     this.lastTime = 0;
     this.input = { left: false, right: false };
-    this.pointer = { x: 0, y: 0, active: false };
+    this.pointer = { x: 0, y: 0, active: false, down: false, targetT: null };
 
     this.stars = Array.from({ length: 55 }, () => ({
       x: Math.random() * this.width,
@@ -82,10 +82,17 @@ export class GameEngine {
     this.input[dir] = active;
   }
 
-  setPointer(x, y, active) {
+  setPointer(x, y, active, down = this.pointer.down) {
     this.pointer.x = x;
     this.pointer.y = y;
     this.pointer.active = active;
+    this.pointer.down = down;
+    if (active && down) {
+      const span = this.rightAnchorX - this.leftAnchorX;
+      this.pointer.targetT = Math.max(0.04, Math.min(0.96, (x - this.leftAnchorX) / span));
+    } else if (!down) {
+      this.pointer.targetT = null;
+    }
   }
 
   getCablePoint(t) {
@@ -215,9 +222,14 @@ export class GameEngine {
     this.cableWaveVel += (-110 * this.cableWave - 6 * this.cableWaveVel) * dt;
     this.cableWave += this.cableWaveVel * dt;
 
-    // Horizontal movement along cable
+    // Horizontal movement along cable (keyboard + smooth mouse/touch positioning)
     const moveDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
-    this.gondola.vt += moveDir * 0.55 * dt;
+    if (moveDir !== 0) {
+      this.gondola.vt += moveDir * 0.6 * dt;
+    } else if (this.pointer.targetT !== null) {
+      const diff = this.pointer.targetT - this.gondola.t;
+      this.gondola.vt += Math.max(-0.85, Math.min(0.85, diff * 4.5)) * dt;
+    }
     this.gondola.vt *= Math.pow(0.08, dt);
     this.gondola.t = Math.max(0.04, Math.min(0.96, this.gondola.t + this.gondola.vt * dt));
 

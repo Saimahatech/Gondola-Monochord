@@ -68,17 +68,30 @@ function getCanvasCoords(e) {
   };
 }
 
+let pointerStartPos = null;
+
 canvas.addEventListener("pointermove", (e) => {
   const pos = getCanvasCoords(e);
   game.setPointer(pos.x, pos.y, true);
 });
 
 canvas.addEventListener("pointerleave", () => {
-  game.setPointer(0, 0, false);
+  game.setPointer(0, 0, false, false);
 });
 
 canvas.addEventListener("pointerdown", (e) => {
   const pos = getCanvasCoords(e);
-  game.setPointer(pos.x, pos.y, true);
-  game.pluck();
+  pointerStartPos = pos;
+  game.setPointer(pos.x, pos.y, true, true);
+});
+
+window.addEventListener("pointerup", (e) => {
+  if (!pointerStartPos) return;
+  const pos = getCanvasCoords(e);
+  const moved = Math.hypot(pos.x - pointerStartPos.x, pos.y - pointerStartPos.y);
+  if (moved < 12) {
+    game.pluck();
+  }
+  pointerStartPos = null;
+  game.setPointer(pos.x, pos.y, true, false);
 });
