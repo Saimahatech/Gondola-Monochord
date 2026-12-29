@@ -42,6 +42,8 @@ export class GameEngine {
     this.score = 0;
     this.nodes = [];
     this.particles = [];
+    this.ripples = [];
+    this.floatingTexts = [];
     this.tutorialStep = 1;
   }
 
@@ -130,11 +132,13 @@ export class GameEngine {
     if (hitNode) {
       hitNode.resonated = true;
       this.score += 250;
-      this.cableWaveVel = -120;
-      this.gondola.tiltVel *= 0.25;
+      this.cableWaveVel = -90;
+      this.gondola.tiltVel *= 0.2;
       sound.playPluck(hitNode.note);
       sound.playOrb(this.nodes.filter((n) => n.resonated).length);
-      this.spawnParticles(pos.x, pos.y, "#4ade80", 16);
+      this.spawnParticles(pos.x, pos.y, "#4ade80", 18);
+      this.ripples.push({ x: pos.x, y: pos.y, r: 12, maxR: 75, life: 0.65, maxLife: 0.65, color: "#4ade80" });
+      this.floatingTexts.push({ x: pos.x, y: pos.y - 24, text: "+250 HARMONY", life: 0.9, maxLife: 0.9, color: "#4ade80" });
       this.updateTutorial();
     } else {
       this.cableWaveVel += 90;
@@ -233,14 +237,15 @@ export class GameEngine {
     this.gondola.vt *= Math.pow(0.08, dt);
     this.gondola.t = Math.max(0.04, Math.min(0.96, this.gondola.t + this.gondola.vt * dt));
 
-    // Balance physics: wind + movement inertia + counter-balance
+    // Balance physics: wind + movement inertia + string vibration tension + restoring
     const wind =
       Math.sin(this.elapsed * lvl.windFreq) *
       (lvl.windStrength / 100) *
       (0.7 + 0.3 * Math.cos(this.elapsed * 0.7));
     const inertia = -this.gondola.vt * 1.4;
+    const stringTensionTorque = (this.cableWave / 45) * 0.65;
     const restoring = -this.gondola.tilt * 1.9;
-    this.gondola.tiltVel += (wind + inertia + restoring) * dt;
+    this.gondola.tiltVel += (wind + inertia + stringTensionTorque + restoring) * dt;
     this.gondola.tiltVel *= Math.pow(0.18, dt);
     this.gondola.tilt += this.gondola.tiltVel * dt;
 
@@ -287,6 +292,18 @@ export class GameEngine {
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.life -= dt;
+      rp.r = 12 + (1 - rp.life / rp.maxLife) * (rp.maxR - 12);
+      if (rp.life <= 0) this.ripples.splice(i, 1);
+    }
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
     }
 
     if (lvl.isTutorial) this.updateTutorial();
@@ -436,6 +453,25 @@ export class GameEngine {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Harmonic Resonance Ripples
+    for (const rp of this.ripples) {
+      ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Floating Resonance Feedback Text
+    ctx.font = "bold 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    for (const ft of this.floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
   }
