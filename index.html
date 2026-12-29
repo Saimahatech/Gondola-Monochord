@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gondola Monochord</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="960" height="540"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1</span>
+        <span id="hud-level-name" class="hud-sub">Twilight Canal</span>
+      </div>
+      <div class="hud-center">
+        <div class="progress-track">
+          <div id="hud-progress" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value">x1</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause">⏸</button>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="screen-start" class="overlay">
+      <div class="panel">
+        <div class="badge">2D MUSICAL ARCADE</div>
+        <h1>Gondola Monochord</h1>
+        <p class="subtitle">
+          Glide along the single resonant string. Pluck to leap, dive to dodge dissonance, and gather harmonic orbs.
+        </p>
+        <div class="controls-hint">
+          <span><kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>Click</kbd> Pluck &amp; Leap</span>
+          <span><kbd>↓</kbd> / <kbd>S</kbd> Fast Drop</span>
+          <span><kbd>P</kbd> Pause</span>
+        </div>
+        <div id="level-select" class="level-select"></div>
+        <button id="btn-start" class="primary-btn">Launch Gondola</button>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="screen-pause" class="overlay hidden">
+      <div class="panel">
+        <h2>Paused</h2>
+        <p class="subtitle">The monochord rests in silence.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn">Restart</button>
+          <button id="btn-menu-pause" class="secondary-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete / Game Over Screen -->
+    <div id="screen-end" class="overlay hidden">
+      <div class="panel">
+        <h2 id="end-title">Harmonic Complete</h2>
+        <p id="end-subtitle" class="subtitle"></p>
+        <div class="end-stats">
+          <div><span class="hud-label">SCORE</span><strong id="end-score">0</strong></div>
+          <div><span class="hud-label">BEST COMBO</span><strong id="end-combo">x1</strong></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-next-level" class="primary-btn">Next Level</button>
+          <button id="btn-retry" class="secondary-btn">Retry</button>
+          <button id="btn-menu-end" class="secondary-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
