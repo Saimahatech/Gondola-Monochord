@@ -183,6 +183,14 @@ export class UIManager {
     document.getElementById("btn-restart-pause").addEventListener("click", () => {
       this.handlers.onStart(this.selectedPhaseIndex);
     });
+    document.getElementById("btn-replay-tutorial").addEventListener("click", () => {
+      this.showTutorialHints = true;
+      document.getElementById("setting-tutorial").checked = true;
+      this.selectedLevelId = 1;
+      this.selectedPhaseIndex = 0;
+      this.renderLevelSelect();
+      this.handlers.onStart(0);
+    });
     document.getElementById("btn-menu-pause").addEventListener("click", () => {
       this.handlers.onMenu();
     });
