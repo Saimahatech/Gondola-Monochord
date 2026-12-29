@@ -50,8 +50,10 @@ export class GameEngine {
     this.tutorialStep = 1;
   }
 
-  startLevel(level) {
+  startLevel(level, timedMode = false) {
     this.level = level;
+    this.timedMode = timedMode;
+    this.timeLeft = timedMode ? Math.max(18, 20 + level.nodes.length * 5) : null;
     this.resetEntities();
     this.nodes = level.nodes.map((n) => ({
       ...n,
@@ -267,6 +269,7 @@ export class GameEngine {
       resonated,
       totalNodes: this.nodes.length,
       targetProgress: Math.min(100, Math.max(0, targetProgress)),
+      timeLeft: this.timedMode ? Math.max(0, this.timeLeft) : null,
     };
   }
 
@@ -286,6 +289,23 @@ export class GameEngine {
   update(dt) {
     const lvl = this.level;
     this.elapsed += dt;
+
+    if (this.timedMode && this.state === "playing") {
+      this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        this.timeLeft = 0;
+        sound.playDissonance();
+        this.state = "ended";
+        this.callbacks.onGameOver({
+          won: false,
+          timedOut: true,
+          score: Math.floor(this.score),
+          resonated: this.nodes.filter((n) => n.resonated).length,
+          totalNodes: this.nodes.length,
+        });
+        return;
+      }
+    }
 
     // Cable spring physics
     this.cableWaveVel += (-110 * this.cableWave - 6 * this.cableWaveVel) * dt;

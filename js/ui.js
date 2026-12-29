@@ -18,7 +18,10 @@ export class UIManager {
     this.hudLevel = document.getElementById("hud-level");
     this.hudLevelName = document.getElementById("hud-level-name");
     this.hudScore = document.getElementById("hud-score");
+    this.hudTimerWrap = document.getElementById("hud-timer-wrap");
+    this.hudTimer = document.getElementById("hud-timer");
     this.hudBalancePct = document.getElementById("hud-balance-pct");
+    this.timedMode = false;
     this.hudNodes = document.getElementById("hud-nodes");
     this.hudNeedle = document.getElementById("hud-balance-needle");
 
@@ -162,6 +165,9 @@ export class UIManager {
         this.tutorialBanner.classList.add("hidden");
       }
     });
+    document.getElementById("setting-timed").addEventListener("change", (e) => {
+      this.timedMode = e.target.checked;
+    });
     document.getElementById("btn-pause").addEventListener("click", () => {
       this.handlers.onPause();
     });
@@ -221,7 +227,7 @@ export class UIManager {
     this.screenPause.classList.add("hidden");
   }
 
-  showEnd({ won, score, resonated, totalNodes, stars = 0, avgStability = 0, perfectPlucks = 0 }) {
+  showEnd({ won, timedOut = false, score, resonated, totalNodes, stars = 0, avgStability = 0, perfectPlucks = 0 }) {
     if (won) {
       const currentPhase = this.phases[this.selectedPhaseIndex];
       this.completedPhases.add(currentPhase.id);
@@ -233,7 +239,7 @@ export class UIManager {
     }
     this.tutorialBanner.classList.add("hidden");
     this.screenEnd.classList.remove("hidden");
-    this.endTitle.textContent = won ? "Harmonic Complete" : "Gondola Capsized";
+    this.endTitle.textContent = won ? "Harmonic Complete" : timedOut ? "Time's Up!" : "Gondola Capsized";
     this.endStars.textContent = won ? "★".repeat(stars) + "☆".repeat(3 - stars) : "";
 
     let achievement = "";
@@ -247,14 +253,22 @@ export class UIManager {
 
     this.endSubtitle.textContent = won
       ? `Average Stability: ${avgStability}% — Docked in harmony!`
-      : "The gondola tilted too far off balance. Try again!";
+      : timedOut
+        ? "The countdown ran out before docking. Try again!"
+        : "The gondola tilted too far off balance. Try again!";
     this.endScore.textContent = score;
     this.endNodes.textContent = `${resonated} / ${totalNodes}`;
     this.btnNextLevel.classList.toggle("hidden", !won);
   }
 
-  updateHud({ score, tilt, balancePct, resonated, totalNodes, targetProgress }) {
+  updateHud({ score, tilt, balancePct, resonated, totalNodes, targetProgress, timeLeft }) {
     this.hudScore.textContent = score;
+    if (timeLeft !== null && timeLeft !== undefined) {
+      this.hudTimerWrap.classList.remove("hidden");
+      this.hudTimer.textContent = `${timeLeft.toFixed(1)}s`;
+    } else {
+      this.hudTimerWrap.classList.add("hidden");
+    }
     this.hudBalancePct.textContent = `BALANCE: ${balancePct}%`;
     this.hudNodes.textContent = `Nodes: ${resonated}/${totalNodes} • ${targetProgress}%`;
     const pct = Math.max(4, Math.min(96, 50 + tilt * 46));

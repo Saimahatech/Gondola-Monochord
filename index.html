@@ -28,6 +28,10 @@
         </div>
       </div>
       <div class="hud-right">
+        <div id="hud-timer-wrap" class="hud-stat hidden">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">30.0s</span>
+        </div>
         <div class="hud-stat">
           <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value">0</span>
@@ -107,6 +111,10 @@
           <label class="setting-row">
             <span>Show Tutorial Hints</span>
             <input type="checkbox" id="setting-tutorial" checked />
+          </label>
+          <label class="setting-row">
+            <span>Timed Challenge Mode</span>
+            <input type="checkbox" id="setting-timed" />
           </label>
         </div>
         <button id="btn-settings-back" class="primary-btn">Back to Menu</button>

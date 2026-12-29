@@ -16,7 +16,7 @@ ui = new UIManager(PHASES, LEVEL_GROUPS, {
   onStart: (phaseIndex) => {
     const phase = PHASES[phaseIndex];
     ui.showPlaying(phase);
-    game.startLevel(phase);
+    game.startLevel(phase, ui.timedMode);
   },
   onPause: () => {
     game.pause();
