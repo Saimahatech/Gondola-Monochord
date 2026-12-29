@@ -44,6 +44,7 @@ export class GameEngine {
     this.particles = [];
     this.ripples = [];
     this.floatingTexts = [];
+    this.completionTimer = 0;
     this.tutorialStep = 1;
   }
 
@@ -260,14 +261,14 @@ export class GameEngine {
   }
 
   loop(now) {
-    if (this.state !== "playing") return;
+    if (this.state !== "playing" && this.state !== "completing") return;
     const dt = Math.min(0.033, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
     this.update(dt);
     this.render();
 
-    if (this.state === "playing") {
+    if (this.state === "playing" || this.state === "completing") {
       this.rafId = requestAnimationFrame((t) => this.loop(t));
     }
   }
@@ -327,19 +328,32 @@ export class GameEngine {
       this.score += dt * 15;
     }
 
-    // Check dock arrival
+    // Check dock arrival -> trigger satisfying completion animation
     const allResonated = this.nodes.every((n) => n.resonated);
-    if (allResonated && this.gondola.t >= 0.91 && this.isBalanced()) {
+    if (this.state === "playing" && allResonated && this.gondola.t >= 0.91 && this.isBalanced()) {
       this.score += 500;
       sound.playOrb(6);
-      this.state = "ended";
-      this.callbacks.onGameOver({
-        won: true,
-        score: Math.floor(this.score),
-        resonated: this.nodes.length,
-        totalNodes: this.nodes.length,
-      });
-      return;
+      sound.playPluck(7);
+      const dockPos = this.getCablePoint(0.95);
+      this.spawnParticles(dockPos.x, dockPos.y, "#4ade80", 28);
+      this.ripples.push({ x: dockPos.x, y: dockPos.y, r: 10, maxR: 130, life: 1.1, maxLife: 1.1, color: "#4ade80" });
+      this.floatingTexts.push({ x: dockPos.x - 30, y: dockPos.y - 30, text: "HARMONY ACHIEVED!", life: 1.1, maxLife: 1.1, color: "#f4c95d" });
+      this.state = "completing";
+      this.completionTimer = 1.15;
+    }
+
+    if (this.state === "completing") {
+      this.completionTimer -= dt;
+      if (this.completionTimer <= 0) {
+        this.state = "ended";
+        this.callbacks.onGameOver({
+          won: true,
+          score: Math.floor(this.score),
+          resonated: this.nodes.length,
+          totalNodes: this.nodes.length,
+        });
+        return;
+      }
     }
 
     // Update node pulse & particles
