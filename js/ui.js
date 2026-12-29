@@ -16,8 +16,11 @@ export class UIManager {
     this.tutorialText = document.getElementById("tutorial-text");
 
     this.screenStart = document.getElementById("screen-start");
+    this.screenInstructions = document.getElementById("screen-instructions");
+    this.screenSettings = document.getElementById("screen-settings");
     this.screenPause = document.getElementById("screen-pause");
     this.screenEnd = document.getElementById("screen-end");
+    this.showTutorialHints = true;
 
     this.endTitle = document.getElementById("end-title");
     this.endSubtitle = document.getElementById("end-subtitle");
@@ -48,6 +51,33 @@ export class UIManager {
   bindEvents() {
     document.getElementById("btn-start").addEventListener("click", () => {
       this.handlers.onStart(this.selectedLevelIndex);
+    });
+    document.getElementById("btn-instructions").addEventListener("click", () => {
+      this.screenStart.classList.add("hidden");
+      this.screenInstructions.classList.remove("hidden");
+    });
+    document.getElementById("btn-instructions-back").addEventListener("click", () => {
+      this.screenInstructions.classList.add("hidden");
+      this.screenStart.classList.remove("hidden");
+    });
+    document.getElementById("btn-settings").addEventListener("click", () => {
+      this.screenStart.classList.add("hidden");
+      this.screenSettings.classList.remove("hidden");
+    });
+    document.getElementById("btn-settings-back").addEventListener("click", () => {
+      this.screenSettings.classList.add("hidden");
+      this.screenStart.classList.remove("hidden");
+    });
+    document.getElementById("setting-sound").addEventListener("change", (e) => {
+      const muted = this.handlers.onToggleMute();
+      this.btnMute.textContent = muted ? "🔇" : "🔊";
+      e.target.checked = !muted;
+    });
+    document.getElementById("setting-tutorial").addEventListener("change", (e) => {
+      this.showTutorialHints = e.target.checked;
+      if (!this.showTutorialHints) {
+        this.tutorialBanner.classList.add("hidden");
+      }
     });
     document.getElementById("btn-pause").addEventListener("click", () => {
       this.handlers.onPause();
@@ -123,7 +153,7 @@ export class UIManager {
   }
 
   updateTutorial(info) {
-    if (!info) {
+    if (!info || !this.showTutorialHints) {
       this.tutorialBanner.classList.add("hidden");
       return;
     }

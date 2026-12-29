@@ -45,19 +45,71 @@
 
     <!-- Start Screen -->
     <div id="screen-start" class="overlay">
-      <div class="panel">
-        <div class="badge">PRECISION BALANCING PUZZLE</div>
-        <h1>Gondola Monochord</h1>
+      <div class="panel menu-panel">
+        <div class="badge">ACOUSTIC BALANCING PUZZLE</div>
+        <h1 class="menu-title">Gondola Monochord</h1>
         <p class="subtitle">
-          Pilot a suspended gondola across resonant cables. Keep your balance, pluck each tuning node in harmony, and dock safely.
+          Explore tension, balance, and musical harmony across suspended monochord cables.
         </p>
-        <div class="controls-hint">
-          <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> Glide &amp; Counter-Balance</span>
-          <span><kbd>Space</kbd> / <kbd>Click</kbd> Pluck &amp; Resonate</span>
-          <span><kbd>P</kbd> Pause</span>
-        </div>
         <div id="level-select" class="level-select"></div>
-        <button id="btn-start" class="primary-btn">Launch Gondola</button>
+        <div class="menu-actions">
+          <button id="btn-start" class="primary-btn">Start Game</button>
+          <div class="menu-secondary-row">
+            <button id="btn-instructions" class="secondary-btn">Instructions</button>
+            <button id="btn-settings" class="secondary-btn">Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="screen-instructions" class="overlay hidden">
+      <div class="panel menu-panel">
+        <div class="badge">HOW TO PLAY</div>
+        <h2>Instructions</h2>
+        <div class="instructions-list">
+          <div class="instruction-item">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Glide &amp; Balance</strong>
+              <p>Use <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to move along the cable while keeping the balance needle in the green zone.</p>
+            </div>
+          </div>
+          <div class="instruction-item">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Pluck to Resonate</strong>
+              <p>Stop at each glowing Resonance Node and press <kbd>Space</kbd> or <kbd>Click</kbd> while balanced to tune it.</p>
+            </div>
+          </div>
+          <div class="instruction-item">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Dock in Harmony</strong>
+              <p>Once all nodes resonate, glide smoothly into the Anchor Dock on the right tower.</p>
+            </div>
+          </div>
+        </div>
+        <button id="btn-instructions-back" class="primary-btn">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="screen-settings" class="overlay hidden">
+      <div class="panel menu-panel">
+        <div class="badge">PREFERENCES</div>
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects &amp; Monochord Audio</span>
+            <input type="checkbox" id="setting-sound" checked />
+          </label>
+          <label class="setting-row">
+            <span>Show Tutorial Hints</span>
+            <input type="checkbox" id="setting-tutorial" checked />
+          </label>
+        </div>
+        <button id="btn-settings-back" class="primary-btn">Back to Menu</button>
       </div>
     </div>
 
