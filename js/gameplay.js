@@ -178,8 +178,19 @@ export class GameEngine {
   }
 
   updateTutorial() {
-    if (!this.level || !this.level.isTutorial) {
+    if (!this.level) {
       this.callbacks.onTutorialUpdate(null);
+      return;
+    }
+    if (!this.level.isTutorial) {
+      if (!this.isBalanced()) {
+        this.callbacks.onTutorialUpdate({
+          step: "HINT",
+          text: "High tension! Counter-balance before plucking.",
+        });
+      } else {
+        this.callbacks.onTutorialUpdate(null);
+      }
       return;
     }
     const resonatedCount = this.nodes.filter((n) => n.resonated).length;
