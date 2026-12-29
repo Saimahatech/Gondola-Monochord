@@ -15,6 +15,7 @@ const game = new GameEngine(canvas, {
 ui = new UIManager(PHASES, LEVEL_GROUPS, {
   onStart: (phaseIndex) => {
     const phase = PHASES[phaseIndex];
+    sound.startMusic();
     ui.showPlaying(phase);
     game.startLevel(phase, ui.timedMode);
   },
@@ -31,6 +32,8 @@ ui = new UIManager(PHASES, LEVEL_GROUPS, {
     ui.showStart();
   },
   onToggleMute: () => sound.toggleMute(),
+  onToggleMusic: (enabled) => sound.setMusicEnabled(enabled),
+  onVolumeChange: (val) => sound.setVolume(val),
 });
 
 window.addEventListener("keydown", (e) => {

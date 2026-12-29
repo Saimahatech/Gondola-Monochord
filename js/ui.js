@@ -159,6 +159,12 @@ export class UIManager {
       this.btnMute.textContent = muted ? "🔇" : "🔊";
       e.target.checked = !muted;
     });
+    document.getElementById("setting-music").addEventListener("change", (e) => {
+      this.handlers.onToggleMusic(e.target.checked);
+    });
+    document.getElementById("setting-volume").addEventListener("input", (e) => {
+      this.handlers.onVolumeChange(Number(e.target.value) / 100);
+    });
     document.getElementById("setting-tutorial").addEventListener("change", (e) => {
       this.showTutorialHints = e.target.checked;
       if (!this.showTutorialHints) {

@@ -6,6 +6,10 @@ class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicEnabled = true;
+    this.volume = 0.7;
+    this.musicTimer = null;
+    this.musicStep = 0;
   }
 
   ensureContext() {
@@ -22,7 +26,54 @@ class SoundEngine {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) this.stopMusic();
+    else if (this.musicEnabled) this.startMusic();
     return this.muted;
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = enabled;
+    if (enabled && !this.muted) this.startMusic();
+    else this.stopMusic();
+  }
+
+  startMusic() {
+    if (this.muted || !this.musicEnabled || this.musicTimer) return;
+    this.ensureContext();
+    const playPad = () => {
+      if (this.muted || !this.musicEnabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freq = PENTATONIC_HZ[this.musicStep % PENTATONIC_HZ.length] * 0.5;
+      this.musicStep += 1;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      const peak = 0.045 * this.volume;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + 0.6);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 2.3);
+    };
+    playPad();
+    this.musicTimer = setInterval(playPad, 1800);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
   }
 
   playPluck(noteIndex = 0) {
