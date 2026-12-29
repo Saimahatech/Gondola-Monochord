@@ -1,18 +1,18 @@
 export const LEVELS = [
   {
     id: 1,
-    name: "First Resonance",
+    name: "Beginner: First Resonance",
     isTutorial: true,
     skyTop: "#0b132b",
     skyBottom: "#1c2541",
     stringColor: "#f4c95d",
     accentColor: "#f4c95d",
-    cableSag: 42,
-    windStrength: 18,
-    windFreq: 1.1,
+    cableSag: 30,
+    windStrength: 10,
+    windFreq: 0.9,
     nodes: [
-      { xRatio: 0.38, note: 0 },
-      { xRatio: 0.66, note: 2 },
+      { xRatio: 0.42, note: 0 },
+      { xRatio: 0.7, note: 2 },
     ],
   },
   {

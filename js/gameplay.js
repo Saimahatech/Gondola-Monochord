@@ -192,7 +192,7 @@ export class GameEngine {
       } else {
         this.callbacks.onTutorialUpdate({
           step: "STEP 1",
-          text: "Use ← / → (or A / D) to glide to the glowing Resonance Node.",
+          text: "Use ←/→ (or drag) to glide. Reach 100% target by tuning nodes & docking!",
         });
       }
     } else if (resonatedCount < this.nodes.length) {
