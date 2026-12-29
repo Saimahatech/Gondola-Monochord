@@ -136,7 +136,8 @@ export class GameEngine {
   }
 
   isBalanced() {
-    return Math.abs(this.gondola.tilt) <= 0.42;
+    const tol = this.level?.balanceTolerance ?? 0.42;
+    return Math.abs(this.gondola.tilt) <= tol;
   }
 
   pluck() {
@@ -152,9 +153,10 @@ export class GameEngine {
     }
 
     // Check if near an unresonated node
+    const snap = this.level?.nodeSnapRadius ?? 0.045;
     let hitNode = null;
     for (const node of this.nodes) {
-      if (!node.resonated && Math.abs(this.gondola.t - node.xRatio) < 0.045) {
+      if (!node.resonated && Math.abs(this.gondola.t - node.xRatio) < snap) {
         hitNode = node;
         break;
       }

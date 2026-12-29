@@ -26,7 +26,7 @@ LEVEL_GROUPS.forEach((group, gIdx) => {
   for (let p = 1; p <= 6; p++) {
     const id = gIdx * 6 + p; // 1..30
     const difficulty = (id - 1) / 29; // 0..1
-    const nodeCount = Math.min(6, 2 + Math.floor((id - 1) / 6));
+    const nodeCount = Math.min(7, 2 + Math.floor((id - 1) / 5));
     PHASES.push({
       id,
       levelId: group.id,
@@ -38,9 +38,11 @@ LEVEL_GROUPS.forEach((group, gIdx) => {
       skyBottom: group.skyBottom,
       stringColor: group.stringColor,
       accentColor: group.accentColor,
-      cableSag: Math.round(28 + difficulty * 62),
-      windStrength: Math.round(8 + difficulty * 52),
-      windFreq: Number((0.85 + difficulty * 1.65).toFixed(2)),
+      cableSag: Math.round(34 + difficulty * 68),
+      windStrength: Math.round(14 + difficulty * 54),
+      windFreq: Number((1.0 + difficulty * 1.75).toFixed(2)),
+      balanceTolerance: Number((0.42 - difficulty * 0.14).toFixed(3)),
+      nodeSnapRadius: Number((0.048 - difficulty * 0.02).toFixed(3)),
       nodes: buildNodes(nodeCount),
     });
   }
